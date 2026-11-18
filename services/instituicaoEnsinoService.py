@@ -1,4 +1,5 @@
 from repositories.instituicoesEnsinoRepository import InstituicoesEnsinoRepository
+from helpers.database.paginacao import Paginacao
 
 from models.instituicaoEnsino import (
     InstituicaoEnsino,
@@ -29,9 +30,10 @@ class InstituicaoEnsinoService:
         pagina = max(1, int(pagina))
         por_pagina = max(1, int(por_pagina))
 
+        paginacao = Paginacao(pagina, por_pagina)
+
         lista = self.repository.findAll(
-            pagina=pagina,
-            por_pagina=por_pagina
+            paginacao
         )
         
         return {
@@ -43,7 +45,7 @@ class InstituicaoEnsinoService:
         }
 
     def getById(self, id):
-        instituicao = self.repository.findByid(id)
+        instituicao = self.repository.findById(id)
 
         if instituicao is None:
             return None
@@ -76,7 +78,7 @@ class InstituicaoEnsinoService:
         return self.instituicaoEnsinoResponseSchema.dump(ie)
 
     def delete(self, id):
-        ie = self.repository.findByid(id)
+        ie = self.repository.findById(id)
         
         if ie is None:
                 return None

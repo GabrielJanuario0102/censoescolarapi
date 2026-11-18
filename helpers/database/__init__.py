@@ -1,21 +1,48 @@
-import sqlite3
+import psycopg2
 from flask import g
 
 from helpers.application import app
 from helpers.enviroment import enviroment
 
-DATABASE = enviroment.get('DB_NAME')
+from helpers.loggers import logger
+
+DB_HOST = enviroment.get("DB_HOST")
+DB_PASSWORD = enviroment.get("DB_PASSWORD")
+DB_USER = enviroment.get("DB_USER")
+DB_PORT = enviroment.get("DB_PORT")
+DB_NAME = enviroment.get("DB_NAME")
 
 
 def get_db_connection():
-    conn = getattr(g, '_database', None)
-    if conn is None:
-        conn = g._database = sqlite3.connect(DATABASE)
+
+    conn = getattr(g, "_database", None)
+
+    if conn is None or conn.closed:
+        try:
+            conn = psycopg2.connect(
+                f"host={DB_HOST} "
+                f"dbname={DB_NAME} "
+                f"user={DB_USER} "
+                f"password={DB_PASSWORD} "
+                f"port={DB_PORT}"
+            )
+            g._database = conn
+
+        except psycopg2.Error:
+            logger.error("erro ao conectar ao banco")
+            raise
+
     return conn
 
-
 @app.teardown_appcontext
-def close_connection(exception):
-    conn = getattr(g, '_database', None)
-    if conn is not None:
-        conn.close()
+def close_db_connection(exception=None):
+
+    conn = g.pop("_database", None)
+
+    if conn is not None and not conn.closed:
+        try:
+            if exception is not None:
+                conn.rollback()
+
+        finally:
+            conn.close()

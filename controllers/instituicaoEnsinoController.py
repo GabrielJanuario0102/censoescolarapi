@@ -72,3 +72,9 @@ def deleteInstituicoes(id):
     InstituicaoEnsinoService().delete(id)
     logger.info(f"deletando instituicao: DELETE /instituicaoEnsino/{id}")
     return {"message": f"IE de id {id} deletada com sucesso"}, 200
+
+@instituicao_ensino_bp.get('/teste-utf8')
+def teste_utf8():
+    return {
+        "mensagem": "Educação, coração, maçã e João"
+    }
