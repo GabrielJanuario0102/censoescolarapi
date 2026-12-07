@@ -79,3 +79,38 @@
 2026-11-18 13:41:15,156 - INFO - listando instituicoes: GET /instituicoesEnsino
 2026-11-18 13:59:16,664 - INFO - listando instituicoes: GET /instituicoesEnsino
 2026-11-18 13:59:45,747 - INFO - listando instituicoes: GET /instituicoesEnsino
+2026-11-30 11:05:17,054 - ERROR - Erro ao conectar ao PostgreSQL
+Traceback (most recent call last):
+  File "C:\Users\gabri\Documents\VSCode\pweb2.20262\censoescolarapi\helpers\database\__init__.py", line 29, in get_db_connection
+    conn = psycopg2.connect(**config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gabri\Documents\VSCode\pweb2.20262\censoescolarapi\venv\Lib\site-packages\psycopg2\__init__.py", line 134, in connect
+    conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: argument 1 must be str, not None
+2026-11-30 11:06:24,370 - ERROR - Erro ao conectar ao PostgreSQL
+Traceback (most recent call last):
+  File "C:\Users\gabri\Documents\VSCode\pweb2.20262\censoescolarapi\helpers\database\__init__.py", line 36, in get_db_connection
+    conn = psycopg2.connect(**config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gabri\Documents\VSCode\pweb2.20262\censoescolarapi\venv\Lib\site-packages\psycopg2\__init__.py", line 134, in connect
+    conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: argument 1 must be str, not None
+2026-11-30 11:23:29,147 - INFO - Listando instituições de ensino - página 1 com 10 registros
+2026-11-30 11:24:39,347 - INFO - Listando instituições de ensino - página 1 com 10 registros
+2026-11-30 11:24:39,348 - INFO - Finalizando o processamento da listagem
+2026-11-30 11:25:12,884 - INFO - Listando instituições de ensino - página 1 com 10 registros
+2026-11-30 11:25:12,885 - INFO - Finalizando o processamento da listagem
+2026-11-30 11:26:52,662 - INFO - Listando instituições de ensino - página 1 com 10 registros
+2026-11-30 11:26:52,662 - INFO - Finalizando o processamento da listagem
+2026-11-30 11:29:50,083 - INFO - Listando instituições - página 1, 10 registros
+2026-11-30 11:31:55,109 - INFO - Listando instituições - página 1, 10 registros
+2026-11-30 11:32:12,533 - INFO - Listando instituições - página 100, 10 registros
+2026-12-07 12:33:54,894 - INFO - Listando instituições - página 1, 10 registros
+2026-12-07 12:46:40,971 - INFO - Listando cursos da instituição de ensino - ID 25125923
+2026-12-07 12:47:05,747 - INFO - Listando cursos da instituição de ensino - ID 25125923
+2026-12-07 12:47:34,596 - INFO - Listando cursos da instituição de ensino - ID 27942
+2026-12-07 12:49:34,094 - INFO - Listando cursos da instituição de ensino - ID 27942
+2026-12-07 12:50:16,223 - INFO - Listando cursos da instituição de ensino - ID 27942
+2026-12-07 12:53:44,910 - INFO - Listando cursos da instituição de ensino - ID 28353

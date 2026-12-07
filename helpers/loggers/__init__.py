@@ -1,9 +1,6 @@
 import logging
 from logging.handlers import RotatingFileHandler
 from logging import StreamHandler
-from flask import current_app
-
-from helpers.application import app
 
 logger = logging.getLogger(__name__)
 

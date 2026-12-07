@@ -6,12 +6,27 @@ from helpers.enviroment import enviroment
 
 from helpers.loggers import logger
 
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import DeclarativeBase
+
 DB_HOST = enviroment.get("DB_HOST")
 DB_PASSWORD = enviroment.get("DB_PASSWORD")
 DB_USER = enviroment.get("DB_USER")
 DB_PORT = enviroment.get("DB_PORT")
 DB_NAME = enviroment.get("DB_NAME")
 
+
+class Base(DeclarativeBase):
+    pass
+    
+db = SQLAlchemy(model_class=Base)
+
+app.config["SQLALCHEMY_DATABASE_URI"] = (
+    f"postgresql+psycopg2://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+)
+
+# Inicializa a extensão
+db.init_app(app)
 
 def get_db_connection():
 

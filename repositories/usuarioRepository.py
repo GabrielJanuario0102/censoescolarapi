@@ -1,165 +1,98 @@
+
 from helpers.database import get_db_connection
 from models.usuario import Usuario
 
-
 class UsuarioRepository:
 
-    def __init__(self):
-        self
-
     def findAll(self):
-        lista = []
-        try:
-            conn = get_db_connection()
-            cursor = conn.cursor()
+        conn = get_db_connection()
 
-            sql = 'SELECT * FROM tb_usuario'
-            cursor.execute(sql)
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT id, nome, email, cpf, nascimento
+                FROM tb_usuario
+                WHERE deleted_at IS NULL
+                ORDER BY id
+            """)
 
-            dataset = cursor.fetchall()
-
-            lista = [Usuario.from_tuple(row) for row in dataset]
-
-        except Exception as e:
-            print(f"Erro no findAll: {e}")
-
-        finally:
-            if conn is not None:
-                conn.close()
-
-        return lista
+            return [
+                Usuario.from_tuple(row)
+                for row in cursor.fetchall()
+            ]
 
     def findById(self, id):
-        usuario = None
+        conn = get_db_connection()
 
-        try:
-            conn = get_db_connection()
-            cursor = conn.cursor()
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT id, nome, email, cpf, nascimento
+                FROM tb_usuario
+                WHERE id = %s AND deleted_at IS NULL
+            """, (id,))
 
-            sql = """
-                SELECT * FROM tb_usuario
-                WHERE id = ?
-            """
+            row = cursor.fetchone()
 
-            cursor.execute(sql, (int(id),))
-
-            data = cursor.fetchone()
-
-            if data is not None:
-                usuario = Usuario.from_tuple(data)
-
-        except Exception as e:
-            print(f"Erro no findById: {e}")
-
-        finally:
-            if conn is not None:
-                conn.close()
-
-        return usuario
+            return Usuario.from_tuple(row) if row else None
 
     def insert(self, usuario: Usuario):
+        conn = get_db_connection()
 
-        user: Usuario = None
-
-        try:
-
-            conn = get_db_connection()
-            cursor = conn.cursor()
-
-            sql = """
+        with conn.cursor() as cursor:
+            cursor.execute("""
                 INSERT INTO tb_usuario (
-                    nome,
-                    email,
-                    cpf,
-                    nascimento
-                ) VALUES (
-                    :nome,
-                    :email,
-                    :cpf,
-                    :nascimento
+                    nome, email, cpf, nascimento
                 )
-                RETURNING *
-            """
+                VALUES (%s, %s, %s, %s)
+                RETURNING id, nome, email, cpf, nascimento
+            """, (
+                usuario.nome,
+                usuario.email,
+                usuario.cpf,
+                usuario.nascimento
+            ))
 
-            cursor.execute(sql, usuario.to_dict())
+            row = cursor.fetchone()
 
-            dataset = cursor.fetchone()
+        conn.commit()
 
-            user: Usuario = Usuario.from_tuple(dataset)
-
-            conn.commit()
-
-        except Exception as e:
-            print(f"Erro de insert: {e}")
-
-        finally:
-            if conn is not None:
-                conn.close()
-
-        return user
+        return Usuario.from_tuple(row) if row else None
 
     def update(self, usuario: Usuario):
+        conn = get_db_connection()
 
-        user: Usuario = None
-
-        try:
-
-            conn = get_db_connection()
-            cursor = conn.cursor()
-
-            sql = """
+        with conn.cursor() as cursor:
+            cursor.execute("""
                 UPDATE tb_usuario
-                SET
-                    nome = :nome,
-                    email = :email,
-                    cpf = :cpf,
-                    nascimento = :nascimento
-                WHERE id = :id
-                RETURNING *
-            """
+                SET nome=%s, email=%s, cpf=%s, nascimento=%s
+                WHERE id=%s AND deleted_at IS NULL
+                RETURNING id, nome, email, cpf, nascimento
+            """, (
+                usuario.nome,
+                usuario.email,
+                usuario.cpf,
+                usuario.nascimento,
+                usuario.id
+            ))
 
-            cursor.execute(sql, usuario.to_dict())
+            row = cursor.fetchone()
 
-            dataset = cursor.fetchone()
+        conn.commit()
 
-            user: Usuario = Usuario.from_tuple(dataset)
+        return Usuario.from_tuple(row) if row else None
 
-            conn.commit()
+    def delete(self, id):
+        conn = get_db_connection()
 
-        except Exception as e:
-            print(f"Erro no update de Usuario: {e}")
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                UPDATE tb_usuario
+                SET deleted_at = CURRENT_TIMESTAMP
+                WHERE id = %s AND deleted_at IS NULL
+                RETURNING id
+            """, (id,))
 
-        finally:
-            if conn is not None:
-                conn.close()
+            deleted = cursor.fetchone() is not None
 
-        return user
+        conn.commit()
 
-    def delete(self, usuario: Usuario):
-
-        user: Usuario = None
-
-        try:
-
-            conn = get_db_connection()
-            cursor = conn.cursor()
-
-            user = usuario
-
-            sql = """
-                DELETE FROM tb_usuario
-                WHERE id = :id
-            """
-
-            cursor.execute(sql, user.to_dict())
-
-            conn.commit()
-
-        except Exception as e:
-            print(f"Erro ao deletar Usuario: {e}")
-
-        finally:
-            if conn is not None:
-                conn.close()
-
-        return user
+        return deleted

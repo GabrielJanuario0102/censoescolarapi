@@ -1,19 +1,16 @@
-from helpers.database.paginacao import Paginacao
-
 
 from helpers.database import get_db_connection
 from models.instituicaoEnsino import InstituicaoEnsino
+from models.cursoProfissional import CursoProfissional
 
+class InstituicaoEnsinoRepository:
 
-class InstituicoesEnsinoRepository:
-
-    def findAll(self, paginacao: Paginacao):
+    def findAll(self, page, per_page):
         conn = None
         cursor = None
 
         try:
-
-            offset = (paginacao.pagina - 1) * paginacao.por_pagina
+            offset = (page - 1) * per_page
 
             conn = get_db_connection()
             cursor = conn.cursor()
@@ -26,7 +23,7 @@ class InstituicoesEnsinoRepository:
                 LIMIT %s OFFSET %s
             """
 
-            cursor.execute(sql, (paginacao.por_pagina, offset))
+            cursor.execute(sql, (per_page, offset))
             dataset = cursor.fetchall()
 
             return [
@@ -34,11 +31,14 @@ class InstituicoesEnsinoRepository:
                 for row in dataset
             ]
 
-        except Exception as e:
-            print(f"Erro no findAll: {e}")
-            return []
-        
-    def findById(self, id: int):
+        finally:
+            if cursor is not None:
+                cursor.close()
+
+            if conn is not None:
+                conn.close()
+
+    def findById(self, id):
         conn = None
         cursor = None
 
@@ -53,26 +53,19 @@ class InstituicoesEnsinoRepository:
                 AND deleted_at IS NULL
             """
 
-            cursor.execute(sql, (int(id),))
-            data = cursor.fetchone()
+            cursor.execute(sql, (id,))
+            row = cursor.fetchone()
 
-            if data is not None:
-                return InstituicaoEnsino.from_tuple(data)
+            if row is None:
+                return None
 
-            return None
-
-        except Exception as e:
-            print(f"Erro no findById: {e}")
-            return None
+            return InstituicaoEnsino.from_tuple(row)
 
         finally:
             if cursor is not None:
                 cursor.close()
 
-            if conn is not None:
-                conn.close()
-
-    def insert(self, instituicao: InstituicaoEnsino):
+    def insert(self, dados):
         conn = None
         cursor = None
 
@@ -82,73 +75,34 @@ class InstituicoesEnsinoRepository:
 
             sql = """
                 INSERT INTO tb_instituicao_ensino (
-                    no_entidade,
-                    co_entidade,
-                    no_uf,
-                    sg_uf,
-                    co_uf,
-                    no_municipio,
-                    co_municipio,
-                    no_mesorregiao,
-                    co_mesorregiao,
-                    no_microrregiao,
-                    co_microrregiao,
-                    nu_ano_censo,
-                    no_regiao,
-                    co_regiao,
-                    qt_mat_bas,
-                    qt_mat_inf,
-                    qt_mat_fund,
-                    qt_mat_med,
-                    qt_mat_prof,
-                    qt_mat_eja,
-                    qt_mat_esp
+                    nome
                 )
-                VALUES (
-                    %(no_entidade)s,
-                    %(co_entidade)s,
-                    %(no_uf)s,
-                    %(sg_uf)s,
-                    %(co_uf)s,
-                    %(no_municipio)s,
-                    %(co_municipio)s,
-                    %(no_mesorregiao)s,
-                    %(co_mesorregiao)s,
-                    %(no_microrregiao)s,
-                    %(co_microrregiao)s,
-                    %(nu_ano_censo)s,
-                    %(no_regiao)s,
-                    %(co_regiao)s,
-                    %(qt_mat_bas)s,
-                    %(qt_mat_inf)s,
-                    %(qt_mat_fund)s,
-                    %(qt_mat_med)s,
-                    %(qt_mat_prof)s,
-                    %(qt_mat_eja)s,
-                    %(qt_mat_esp)s
-                )
+                VALUES (%s)
                 RETURNING *
             """
 
-            cursor.execute(sql, instituicao.to_dict())
+            cursor.execute(sql, (
+                dados["nome"],
+            ))
 
-            dataset = cursor.fetchone()
-
+            row = cursor.fetchone()
             conn.commit()
 
-            if dataset is not None:
-                return InstituicaoEnsino.from_tuple(dataset)
+            return InstituicaoEnsino.from_tuple(row)
 
-            return None
-
-        except Exception as e:
+        except Exception:
             if conn is not None:
                 conn.rollback()
+            raise
 
-            print(f"Erro no insert: {e}")
-            return None
+        finally:
+            if cursor is not None:
+                cursor.close()
 
-    def update(self, instituicao: InstituicaoEnsino):
+            if conn is not None:
+                conn.close()
+
+    def update(self, id, dados):
         conn = None
         cursor = None
 
@@ -158,50 +112,29 @@ class InstituicoesEnsinoRepository:
 
             sql = """
                 UPDATE tb_instituicao_ensino
-                SET
-                    no_entidade = %(no_entidade)s,
-                    co_entidade = %(co_entidade)s,
-                    no_uf = %(no_uf)s,
-                    sg_uf = %(sg_uf)s,
-                    co_uf = %(co_uf)s,
-                    no_municipio = %(no_municipio)s,
-                    co_municipio = %(co_municipio)s,
-                    co_mesorregiao = %(co_mesorregiao)s,
-                    no_mesorregiao = %(no_mesorregiao)s,
-                    no_microrregiao = %(no_microrregiao)s,
-                    co_microrregiao = %(co_microrregiao)s,
-                    nu_ano_censo = %(nu_ano_censo)s,
-                    no_regiao = %(no_regiao)s,
-                    co_regiao = %(co_regiao)s,
-                    qt_mat_bas = %(qt_mat_bas)s,
-                    qt_mat_inf = %(qt_mat_inf)s,
-                    qt_mat_fund = %(qt_mat_fund)s,
-                    qt_mat_med = %(qt_mat_med)s,
-                    qt_mat_prof = %(qt_mat_prof)s,
-                    qt_mat_eja = %(qt_mat_eja)s,
-                    qt_mat_esp = %(qt_mat_esp)s
-                WHERE id = %(id)s
+                SET nome = %s
+                WHERE id = %s
                 AND deleted_at IS NULL
                 RETURNING *
             """
 
-            cursor.execute(sql, instituicao.to_dict())
+            cursor.execute(sql, (
+                dados["nome"],
+                id
+            ))
 
-            dataset = cursor.fetchone()
-
+            row = cursor.fetchone()
             conn.commit()
 
-            if dataset is not None:
-                return InstituicaoEnsino.from_tuple(dataset)
+            if row is None:
+                return None
 
-            return None
+            return InstituicaoEnsino.from_tuple(row)
 
-        except Exception as e:
+        except Exception:
             if conn is not None:
                 conn.rollback()
-
-            print(f"Erro no update de Instituicao: {e}")
-            return None
+            raise
 
         finally:
             if cursor is not None:
@@ -210,7 +143,7 @@ class InstituicoesEnsinoRepository:
             if conn is not None:
                 conn.close()
 
-    def delete(self, id: int):
+    def delete(self, id):
         conn = None
         cursor = None
 
@@ -226,20 +159,17 @@ class InstituicoesEnsinoRepository:
                 RETURNING id
             """
 
-            cursor.execute(sql, (int(id),))
-
-            dataset = cursor.fetchone()
+            cursor.execute(sql, (id,))
+            row = cursor.fetchone()
 
             conn.commit()
 
-            return dataset is not None
+            return row is not None
 
-        except Exception as e:
+        except Exception:
             if conn is not None:
                 conn.rollback()
-
-            print(f"Erro ao deletar: {e}")
-            return False
+            raise
 
         finally:
             if cursor is not None:
@@ -248,7 +178,7 @@ class InstituicoesEnsinoRepository:
             if conn is not None:
                 conn.close()
 
-    def test(self):
+    def findCursosByInstituicaoId(self, id):
         conn = None
         cursor = None
 
@@ -256,13 +186,27 @@ class InstituicoesEnsinoRepository:
             conn = get_db_connection()
             cursor = conn.cursor()
 
-            print("Encoding:", conn.encoding)
+            sql = """
+                SELECT c.*
+                FROM tb_curso_profissional c
+                JOIN tb_oferta_curso o
+                    ON o.curso_id = c.id
+                JOIN tb_instituicao_ensino i
+                    ON i.id = o.instituicao_id
+                WHERE i.id = %s
+                    AND i.deleted_at IS NULL
+                    AND c.deleted_at IS NULL
+                    AND o.deleted_at IS NULL
+                ORDER BY c.no_curso_educ_profissional
+            """
 
-            cursor.execute("SELECT 1")
-            print("Resultado:", cursor.fetchone())
+            cursor.execute(sql, (id,))
+            rows = cursor.fetchall()
 
-        except Exception as e:
-            print(f"Erro no teste de conexão: {e}")
+            return [
+                CursoProfissional.from_tuple(row)
+                for row in rows
+            ]
 
         finally:
             if cursor is not None:

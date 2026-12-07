@@ -2,8 +2,6 @@ from datetime import datetime
 
 from marshmallow import Schema, fields, validate
 
-
-
 class InstituicaoEnsino:
 
     def __init__(

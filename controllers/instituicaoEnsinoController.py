@@ -1,80 +1,144 @@
-from services.instituicaoEnsinoService import InstituicaoEnsinoService
 
+from flask import request
+from flask_restful import Resource
+from marshmallow import ValidationError
+from psycopg2 import Error as DatabaseError
+
+from services.instituicaoEnsinoService import InstituicaoEnsinoService
+from models.instituicaoEnsino import InstituicaoEnsinoSchema
+from models.paginacao import PaginacaoSchema
 from helpers.loggers import logger
 
-from flask import request, Blueprint
 
-instituicao_ensino_bp = Blueprint('instituicaoensino', __name__, url_prefix='/instituicoesEnsino')
-
-@instituicao_ensino_bp.get("/")
-def getAllInstituicoes():
-    pagina = request.args.get("pagina", default=1, type=int)
-    por_pagina = request.args.get("por_pagina", default=10, type=int)
-
-    resultado = InstituicaoEnsinoService().getAll(
-        pagina=pagina,
-        por_pagina=por_pagina
-    )
-
-    logger.info("listando instituicoes: GET /instituicoesEnsino")
-    return resultado, 200
+instituicaoEnsinoSchema = InstituicaoEnsinoSchema()
+paginacao_schema = PaginacaoSchema()
 
 
-@instituicao_ensino_bp.get("/<int:id>")
-def getByCoEntidadeInstituicoes(id):
+class InstituicoesResource(Resource):
 
-    instituicao = InstituicaoEnsinoService().getById(id)
+    def get(self):
+        try:
+            params = paginacao_schema.load(request.args)
 
-    if instituicao is None:
-        return {
-            "erro": "Instituição de ensino não encontrada"
-        }, 404
+            page = params["page"]
+            per_page = params["per_page"]
 
-    logger.info(f"buscando instituicao: GET /instituicoesEnsino/{id}")
-    return instituicao, 200
+            logger.info(
+                f"Listando instituições - página {page}, "
+                f"{per_page} registros"
+            )
+
+            resultado = InstituicaoEnsinoService().getAll(
+                page,
+                per_page
+            )
+
+            return resultado, 200
+
+        except ValidationError as err:
+            return {
+                "erro": "Parâmetros de paginação inválidos",
+                "campos": err.messages
+            }, 400
+
+        except DatabaseError:
+            logger.exception("Erro ao acessar o banco de dados")
+            return {
+                "mensagem": "Erro ao acessar o banco de dados"
+            }, 500
+
+    def post(self):
+        try:
+            dados = request.get_json(silent=True)
+
+            if not isinstance(dados, dict):
+                return {
+                    "mensagem": "Envie um JSON válido no corpo da requisição"
+                }, 400
+
+            dados = instituicaoEnsinoSchema.load(dados)
+
+            item = InstituicaoEnsinoService().insert(dados)
+
+            return item, 201
+
+        except ValidationError as err:
+            return {
+                "erro": "Dados inválidos",
+                "campos": err.messages
+            }, 400
+
+        except DatabaseError:
+            logger.exception("Erro ao acessar o banco de dados")
+            return {
+                "mensagem": "Erro ao acessar o banco de dados"
+            }, 500
 
 
-@instituicao_ensino_bp.post("")
-def postInstituicoes():
+class InstituicaoResource(Resource):
 
-    dados = request.get_json()
+    def get(self, id):
+        try:
+            item = InstituicaoEnsinoService().getById(id)
 
-    instituicao = InstituicaoEnsinoService().insert(dados)
+            if item is None:
+                return {
+                    "mensagem": "Instituição de ensino não encontrada"
+                }, 404
 
-    if instituicao is None:
-        return {
-            "erro": "Não foi possível inserir a instituição"
-        }, 400
+            return item, 200
 
-    logger.info("adicionando instituicao: POST /instituicoesEnsino")
-    return instituicao, 201
+        except DatabaseError:
+            logger.exception("Erro ao acessar o banco de dados")
+            return {
+                "mensagem": "Erro ao acessar o banco de dados"
+            }, 500
 
+    def put(self, id):
+        try:
+            dados = request.get_json(silent=True)
 
-@instituicao_ensino_bp.put("/<int:id>")
-def putInstituicoes(id):
+            if not isinstance(dados, dict):
+                return {
+                    "mensagem": "Envie um JSON válido no corpo da requisição"
+                }, 400
 
-    dados = request.get_json()
+            dados = instituicaoEnsinoSchema.load(dados)
 
-    instituicao = InstituicaoEnsinoService().update(id, dados)
+            item = InstituicaoEnsinoService().update(id, dados)
 
-    if instituicao is None:
-        return {
-            "erro": "Instituição de ensino não encontrada"
-        }, 404
+            if item is None:
+                return {
+                    "mensagem": "Instituição de ensino não encontrada"
+                }, 404
 
-    logger.info(f"atualizando instituicao: PUT /instituicoesEnsino/{id}")
-    return instituicao, 200
+            return item, 200
 
+        except ValidationError as err:
+            return {
+                "erro": "Dados inválidos",
+                "campos": err.messages
+            }, 400
 
-@instituicao_ensino_bp.delete("/<int:id>")
-def deleteInstituicoes(id):
+        except DatabaseError:
+            logger.exception("Erro ao acessar o banco de dados")
+            return {
+                "mensagem": "Erro ao acessar o banco de dados"
+            }, 500
 
-    InstituicaoEnsinoService().delete(id)
-    logger.info(f"deletando instituicao: DELETE /instituicaoEnsino/{id}")
-    return {"message": f"IE de id {id} deletada com sucesso"}, 200
+    def delete(self, id):
+        try:
+            removida = InstituicaoEnsinoService().delete(id)
 
-@instituicao_ensino_bp.get('/teste-utf8')
-def teste_utf8():
-    return {
-        "mensagem": "Educação, coração, maçã e João"
-    }
+            if not removida:
+                return {
+                    "mensagem": "Instituição de ensino não encontrada"
+                }, 404
+
+            return "", 204
+
+        except DatabaseError:
+            logger.exception("Erro ao acessar o banco de dados")
+            return {
+                "mensagem": "Erro ao acessar o banco de dados"
+            }, 500

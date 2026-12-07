@@ -1,48 +1,119 @@
+
+from flask import request
+from flask_restful import Resource
+from psycopg2 import Error as DatabaseError
+
 from services.usuarioService import UsuarioService
-from models.usuario import Usuario
 
-from flask import request, Blueprint
+class UsuariosResource(Resource):
 
-usuarios_bp = Blueprint('usuarios', __name__, url_prefix='/usuarios')
+    def get(self):
+        try:
+            return UsuarioService().getAll(), 200
 
-@usuarios_bp.get("/usuarios")
-def getAllUsuarios():
-    return UsuarioService().getAll(), 200
+        except DatabaseError:
+            return {
+                "mensagem": "Erro ao acessar o banco de dados"
+            }, 500
+
+    def post(self):
+        dados = request.get_json(silent=True)
+
+        if not isinstance(dados, dict):
+            return {
+                "mensagem": "Envie um JSON válido no corpo da requisição"
+            }, 400
+
+        campos = ("nome", "email", "cpf", "nascimento")
+
+        faltantes = [
+            campo for campo in campos
+            if not dados.get(campo)
+        ]
+
+        if faltantes:
+            return {
+                "mensagem": "Campos obrigatórios ausentes",
+                "campos": faltantes
+            }, 400
+
+        try:
+            usuario = UsuarioService().insert(dados)
+
+            return usuario, 201
+
+        except DatabaseError:
+            return {
+                "mensagem": "Erro ao inserir usuário. Verifique email e CPF"
+            }, 409
 
 
-@usuarios_bp.get("/usuarios/<int:id>")
-def getByIdUsuario(id):
-    return UsuarioService().getById(
-        id
-    ), 200
- 
+class UsuarioResource(Resource):
 
-@usuarios_bp.post("/usuarios")
-def postUsuario():
-    dados = request.json
+    def get(self, id):
+        try:
+            usuario = UsuarioService().getById(id)
 
-    usuario = Usuario(**dados)
+            if usuario is None:
+                return {
+                    "mensagem": "Usuário não encontrado"
+                }, 404
 
-    print(usuario)
+            return usuario, 200
 
-    usuario_inserido_dict = UsuarioService().insert(usuario)
+        except DatabaseError:
+            return {
+                "mensagem": "Erro ao acessar o banco de dados"
+            }, 500
 
-    return (usuario_inserido_dict, 201)
+    def put(self, id):
+        dados = request.get_json(silent=True)
 
+        if not isinstance(dados, dict):
+            return {
+                "mensagem": "Envie um JSON válido no corpo da requisição"
+            }, 400
 
-@usuarios_bp.put("/usuarios")
-def putUsuario():
-    dados = request.json
+        campos = ("nome", "email", "cpf", "nascimento")
 
-    usuario = Usuario(**dados)
+        faltantes = [
+            campo for campo in campos
+            if not dados.get(campo)
+        ]
 
-    return (UsuarioService().update(usuario), 200)
+        if faltantes:
+            return {
+                "mensagem": "Campos obrigatórios ausentes",
+                "campos": faltantes
+            }, 400
 
+        try:
+            usuario = UsuarioService().update(id, dados)
 
-@usuarios_bp.delete("/usuarios/")
-def deleteUsuario():
-    dados = request.json
+            if usuario is None:
+                return {
+                    "mensagem": "Usuário não encontrado"
+                }, 404
 
-    usuario = Usuario(**dados)
+            return usuario, 200
 
-    return (UsuarioService().delete(usuario), 200)
+        except DatabaseError:
+            return {
+                "mensagem": "Erro ao atualizar usuário. Verifique email e CPF"
+            }, 409
+
+    def delete(self, id):
+        try:
+            removido = UsuarioService().delete(id)
+
+            if not removido:
+                return {
+                    "mensagem": "Usuário não encontrado"
+                }, 404
+
+            return "", 204
+
+        except DatabaseError:
+            return {
+                "mensagem": "Erro ao acessar o banco de dados"
+            }, 500
